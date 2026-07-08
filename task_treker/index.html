@@ -1,0 +1,623 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Tracker</title>
+    <style>
+        /* ==========================================
+           СТИЛИ
+           ========================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            max-width: 700px;
+            width: 100%;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin: 20px 0;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* --- ФОРМА ДОБАВЛЕНИЯ --- */
+        .add-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .add-form input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        .add-form input:focus {
+            border-color: #667eea;
+        }
+
+        .add-form button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .add-form button:hover {
+            background: #5a6fd6;
+        }
+
+        .add-form button:active {
+            transform: scale(0.95);
+        }
+
+        /* --- СТАТУСЫ И ОШИБКИ --- */
+        .status {
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.success {
+            display: block;
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            display: block;
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* --- СПИСОК ЗАДАЧ --- */
+        .tasks-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        /* Стилизация скролла */
+        .tasks-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tasks-list::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 10px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            transition: background 0.2s;
+            border-left: 4px solid #667eea;
+        }
+
+        .task-item:hover {
+            background: #f0f1f5;
+        }
+
+        .task-item.completed {
+            border-left-color: #28a745;
+            opacity: 0.7;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .task-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            accent-color: #28a745;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .task-text {
+            font-size: 16px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .task-id {
+            font-size: 12px;
+            color: #aaa;
+            margin-right: 4px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .task-actions button {
+            padding: 4px 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .task-actions button:active {
+            transform: scale(0.92);
+        }
+
+        .btn-delete {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #e55a5a;
+        }
+
+        .btn-edit {
+            background: #ffd93d;
+            color: #333;
+        }
+
+        .btn-edit:hover {
+            background: #f0c82e;
+        }
+
+        /* --- РЕЖИМ РЕДАКТИРОВАНИЯ --- */
+        .edit-mode .task-text {
+            display: none;
+        }
+
+        .edit-mode .edit-input {
+            display: inline-block;
+        }
+
+        .edit-input {
+            display: none;
+            padding: 4px 10px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            min-width: 120px;
+        }
+
+        .edit-input:focus {
+            border-color: #5a6fd6;
+        }
+
+        /* --- ПУСТОЕ СОСТОЯНИЕ --- */
+        .empty-state {
+            text-align: center;
+            color: #aaa;
+            padding: 40px 0;
+            font-size: 18px;
+        }
+
+        .empty-state span {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* --- АДАПТИВНОСТЬ --- */
+        @media (max-width: 500px) {
+            .container {
+                padding: 16px;
+            }
+
+            .add-form {
+                flex-direction: column;
+            }
+
+            .add-form button {
+                width: 100%;
+            }
+
+            .task-item {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .task-left {
+                width: 100%;
+            }
+
+            .task-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>📋 Task Tracker</h1>
+        <p class="subtitle">Управляй своими задачами</p>
+
+        <!-- Форма добавления -->
+        <div class="add-form">
+            <input type="text" id="taskInput" placeholder="Что нужно сделать?" />
+            <button id="addBtn">➕ Добавить</button>
+        </div>
+
+        <!-- Статус-сообщение -->
+        <div id="status" class="status"></div>
+
+        <!-- Список задач -->
+        <div id="tasksContainer" class="tasks-list">
+            <div class="empty-state">
+                <span>📭</span>
+                Нет задач<br/>
+                <small>Добавьте первую задачу!</small>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // НАСТРОЙКИ
+        // ==========================================
+        const API_URL = 'http://127.0.0.1:8000';
+
+        // ==========================================
+        // ЭЛЕМЕНТЫ DOM
+        // ==========================================
+        const taskInput = document.getElementById('taskInput');
+        const addBtn = document.getElementById('addBtn');
+        const tasksContainer = document.getElementById('tasksContainer');
+        const statusDiv = document.getElementById('status');
+
+        // ==========================================
+        // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+        // ==========================================
+
+        // Показать статусное сообщение
+        function showStatus(message, type = 'success') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            setTimeout(() => {
+                statusDiv.className = 'status';
+            }, 3000);
+        }
+
+        // Создать HTML-элемент задачи
+        function createTaskElement(task) {
+            const div = document.createElement('div');
+            div.className = `task-item${task.is_completed ? ' completed' : ''}`;
+            div.dataset.id = task.tasks_id;
+
+            div.innerHTML = `
+                <div class="task-left">
+                    <input type="checkbox" class="task-checkbox" ${task.is_completed ? 'checked' : ''} />
+                    <span class="task-text"><span class="task-id">#${task.tasks_id}</span> ${escapeHtml(task.task)}</span>
+                    <input type="text" class="edit-input" value="${escapeHtml(task.task)}" />
+                </div>
+                <div class="task-actions">
+                    <button class="btn-edit" data-id="${task.tasks_id}">✏️</button>
+                    <button class="btn-delete" data-id="${task.tasks_id}">🗑️</button>
+                </div>
+            `;
+
+            // --- ОБРАБОТЧИКИ СОБЫТИЙ ---
+
+            // Чекбокс (переключение статуса)
+            const checkbox = div.querySelector('.task-checkbox');
+            checkbox.addEventListener('change', async () => {
+                const newStatus = checkbox.checked;
+                try {
+                    const response = await fetch(`${API_URL}/tasks/${task.tasks_id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            task: task.task,
+                            is_completed: newStatus
+                        })
+                    });
+
+                    if (response.ok) {
+                        task.is_completed = newStatus;
+                        div.classList.toggle('completed', newStatus);
+                        showStatus(`Задача "${task.task}" ${newStatus ? 'выполнена' : 'активна'}`, 'success');
+                    } else {
+                        checkbox.checked = !newStatus;
+                        showStatus('Ошибка обновления статуса', 'error');
+                    }
+                } catch {
+                    checkbox.checked = !newStatus;
+                    showStatus('Ошибка соединения с сервером', 'error');
+                }
+            });
+
+            // Кнопка удаления
+            const deleteBtn = div.querySelector('.btn-delete');
+            deleteBtn.addEventListener('click', async () => {
+                if (!confirm(`Удалить задачу "${task.task}"?`)) return;
+
+                try {
+                    const response = await fetch(`${API_URL}/tasks/${task.tasks_id}`, {
+                        method: 'DELETE'
+                    });
+
+                    if (response.ok) {
+                        div.remove();
+                        showStatus(`Задача "${task.task}" удалена`, 'success');
+                        checkEmptyState();
+                    } else {
+                        showStatus('Ошибка удаления задачи', 'error');
+                    }
+                } catch {
+                    showStatus('Ошибка соединения с сервером', 'error');
+                }
+            });
+
+            // Кнопка редактирования
+            const editBtn = div.querySelector('.btn-edit');
+            const editInput = div.querySelector('.edit-input');
+            const taskText = div.querySelector('.task-text');
+
+            editBtn.addEventListener('click', () => {
+                const isEditing = div.classList.contains('edit-mode');
+                if (isEditing) {
+                    // Сохраняем
+                    const newText = editInput.value.trim();
+                    if (newText && newText !== task.task) {
+                        // Отправляем обновление на сервер
+                        updateTaskOnServer(task.tasks_id, newText, task.is_completed);
+                    }
+                    div.classList.remove('edit-mode');
+                    editBtn.textContent = '✏️';
+                } else {
+                    // Включаем режим редактирования
+                    editInput.value = task.task;
+                    div.classList.add('edit-mode');
+                    editBtn.textContent = '💾';
+                    editInput.focus();
+                    editInput.select();
+                }
+            });
+
+            // Сохраняем по Enter в поле редактирования
+            editInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    editBtn.click();
+                }
+                if (e.key === 'Escape') {
+                    div.classList.remove('edit-mode');
+                    editBtn.textContent = '✏️';
+                    editInput.value = task.task;
+                }
+            });
+
+            return div;
+        }
+
+        // Функция обновления задачи на сервере
+        async function updateTaskOnServer(id, newTask, isCompleted) {
+            try {
+                const response = await fetch(`${API_URL}/tasks/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        task: newTask,
+                        is_completed: isCompleted
+                    })
+                });
+
+                if (response.ok) {
+                    const updated = await response.json();
+                    // Обновляем данные задачи в DOM
+                    const taskItem = document.querySelector(`.task-item[data-id="${id}"]`);
+                    if (taskItem) {
+                        const textSpan = taskItem.querySelector('.task-text');
+                        textSpan.innerHTML = `<span class="task-id">#${id}</span> ${escapeHtml(updated.task)}`;
+                        // Обновляем task в объекте (через data)
+                        const checkbox = taskItem.querySelector('.task-checkbox');
+                        // Если нужно обновить статус
+                        if (updated.is_completed !== isCompleted) {
+                            checkbox.checked = updated.is_completed;
+                            taskItem.classList.toggle('completed', updated.is_completed);
+                        }
+                    }
+                    showStatus(`Задача обновлена!`, 'success');
+                } else {
+                    showStatus('Ошибка обновления задачи', 'error');
+                }
+            } catch {
+                showStatus('Ошибка соединения с сервером', 'error');
+            }
+        }
+
+        // Экранирование HTML-символов
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Проверить, пустой ли список
+        function checkEmptyState() {
+            const items = tasksContainer.querySelectorAll('.task-item');
+            const empty = tasksContainer.querySelector('.empty-state');
+            if (items.length === 0 && !empty) {
+                tasksContainer.innerHTML = `
+                    <div class="empty-state">
+                        <span>📭</span>
+                        Нет задач<br/>
+                        <small>Добавьте первую задачу!</small>
+                    </div>
+                `;
+            } else if (items.length > 0 && empty) {
+                empty.remove();
+            }
+        }
+
+        // ==========================================
+        // ЗАГРУЗКА ЗАДАЧ С СЕРВЕРА
+        // ==========================================
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_URL}/tasks`);
+                if (!response.ok) {
+                    throw new Error('Ошибка загрузки задач');
+                }
+                const tasks = await response.json();
+
+                // Очищаем контейнер
+                tasksContainer.innerHTML = '';
+                // Добавляем каждую задачу
+                tasks.forEach(task => {
+                    tasksContainer.appendChild(createTaskElement(task));
+                });
+                checkEmptyState();
+            } catch (error) {
+                showStatus('Ошибка соединения с сервером. Запустите FastAPI!', 'error');
+                tasksContainer.innerHTML = `
+                    <div class="empty-state" style="color: #e74c3c;">
+                        <span>⚠️</span>
+                        Не удалось загрузить задачи<br/>
+                        <small>Убедитесь, что сервер запущен на ${API_URL}</small>
+                    </div>
+                `;
+            }
+        }
+
+        // ==========================================
+        // СОЗДАНИЕ НОВОЙ ЗАДАЧИ
+        // ==========================================
+        async function addTask() {
+            const taskText = taskInput.value.trim();
+            if (!taskText) {
+                showStatus('Введите название задачи!', 'error');
+                return;
+            }
+
+            // Блокируем кнопку на время запроса
+            addBtn.disabled = true;
+            addBtn.textContent = '⏳ Добавление...';
+
+            try {
+                const response = await fetch(`${API_URL}/tasks/add`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        task: taskText,
+                        is_completed: false
+                    })
+                });
+
+                if (response.status === 201 || response.status === 200) {
+                    const newTask = await response.json();
+                    // Убираем empty-state если есть
+                    const empty = tasksContainer.querySelector('.empty-state');
+                    if (empty) empty.remove();
+
+                    tasksContainer.appendChild(createTaskElement(newTask));
+                    taskInput.value = '';
+                    showStatus(`Задача "${taskText}" добавлена! ✅`, 'success');
+                } else if (response.status === 409) {
+                    showStatus('❌ Такая задача уже существует!', 'error');
+                } else {
+                    showStatus('❌ Ошибка добавления задачи', 'error');
+                }
+            } catch (error) {
+                showStatus('❌ Ошибка соединения с сервером', 'error');
+            } finally {
+                addBtn.disabled = false;
+                addBtn.textContent = '➕ Добавить';
+                taskInput.focus();
+            }
+        }
+
+        // ==========================================
+        // ОБРАБОТЧИКИ СОБЫТИЙ
+        // ==========================================
+
+        // Добавление по кнопке
+        addBtn.addEventListener('click', addTask);
+
+        // Добавление по Enter
+        taskInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        // ==========================================
+        // ЗАПУСК
+        // ==========================================
+
+        // Загружаем задачи при открытии страницы
+        loadTasks();
+
+        // Автообновление каждые 10 секунд (на случай, если задачи изменились на сервере)
+        setInterval(loadTasks, 10000);
+
+        console.log('🚀 Task Tracker запущен!');
+        console.log(`📡 API: ${API_URL}`);
+        console.log('📋 Для работы убедитесь, что сервер FastAPI запущен!');
+    </script>
+
+</body>
+</html>
